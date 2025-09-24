@@ -1,3 +1,5 @@
+"use client"
+
 import { RefObject, useEffect, useRef, useState } from "react"
 import {
   Configuration,
@@ -19,8 +21,11 @@ import {
   streamAtom,
   voiceIdAtom,
 } from "@/lib/atoms"
+import { cn } from "@/lib/utils"
+import { useToast } from "@/lib/use-toast"
 
 import { Button } from "../ui/button"
+import { LoadingSpinner } from "../ui/loading"
 
 export function StartStop() {
   const [mediaStreamActive, setMediaStreamActive] = useAtom(
@@ -40,6 +45,11 @@ export function StartStop() {
     (stream: MediaStream | undefined) => void,
   ]
   const [, setDebug] = useAtom(debugAtom)
+  const { toast } = useToast()
+
+  // Loading states for production-ready UX
+  const [isStarting, setIsStarting] = useState(false)
+  const [isStopping, setIsStopping] = useState(false)
 
   const [avatar, setAvatar] = useAtom(avatarAtom) as [
     { current: StreamingAvatarApi | undefined },
@@ -67,56 +77,185 @@ export function StartStop() {
   }, [mediaStreamRef, stream])
 
   async function grab() {
-    const response = await fetch("/api/grab", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-      },
-    })
-    if (!response.ok) {
-      throw new Error(`Failed to fetch: ${response.statusText}`)
-    }
-    const data = await response.json()
-
-    avatarRef.current = new StreamingAvatarApi(
-      new Configuration({
-        accessToken: data.data.data.token,
+    if (!avatarId) {
+      toast({
+        title: "Configuration Required",
+        description: "Please select an avatar before starting the session.",
+        variant: "warning",
       })
-    )
+      return
+    }
 
-    const res = await avatarRef.current.createStartAvatar(
-      {
-        newSessionRequest: {
-          quality: quality, // low, medium, high
-          avatarName: avatarId,
-          voice: { voiceId: voiceId },
+    if (!voiceId) {
+      toast({
+        title: "Configuration Required", 
+        description: "Please select a voice before starting the session.",
+        variant: "warning",
+      })
+      return
+    }
+
+    setIsStarting(true)
+    setDebug("Initializing avatar session...")
+
+    try {
+      const response = await fetch("/api/grab", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
         },
-      },
-      setDebug
-    )
+      })
 
-    setSessionData(res)
-    setStream(avatarRef.current.mediaStream)
+      if (!response.ok) {
+        throw new Error(`Server error: ${response.status} ${response.statusText}`)
+      }
+
+      const data = await response.json()
+
+      if (!data.data?.data?.token) {
+        throw new Error("Invalid API response: Missing access token")
+      }
+
+      setDebug("Creating avatar API instance...")
+      avatarRef.current = new StreamingAvatarApi(
+        new Configuration({
+          accessToken: data.data.data.token,
+        })
+      )
+
+      setDebug("Starting avatar session...")
+      const res = await avatarRef.current.createStartAvatar(
+        {
+          newSessionRequest: {
+            quality: quality,
+            avatarName: avatarId,
+            voice: { voiceId: voiceId },
+          },
+        },
+        setDebug
+      )
+
+      setSessionData(res)
+      setStream(avatarRef.current.mediaStream)
+
+      toast({
+        title: "Session Started",
+        description: "Avatar session initialized successfully!",
+        variant: "success",
+      })
+
+      setDebug("Avatar session ready")
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Unknown error occurred"
+      console.error("Failed to start avatar session:", error)
+      
+      setDebug(`Error: ${errorMessage}`)
+      toast({
+        title: "Failed to Start Session",
+        description: errorMessage,
+        variant: "destructive",
+      })
+    } finally {
+      setIsStarting(false)
+    }
   }
 
   async function stop() {
-    setMediaStreamActive(false)
-    await avatarRef.current!.stopAvatar(
-      { stopSessionRequest: { sessionId: sessionData?.sessionId } },
-      setDebug
-    )
+    if (!avatarRef.current || !sessionData?.sessionId) {
+      toast({
+        title: "No Active Session",
+        description: "There's no active session to stop.",
+        variant: "warning",
+      })
+      return
+    }
+
+    setIsStopping(true)
+    setDebug("Stopping avatar session...")
+
+    try {
+      setMediaStreamActive(false)
+      await avatarRef.current.stopAvatar(
+        { stopSessionRequest: { sessionId: sessionData.sessionId } },
+        setDebug
+      )
+
+      // Clean up
+      setSessionData(undefined)
+      setStream(undefined)
+
+      toast({
+        title: "Session Stopped",
+        description: "Avatar session ended successfully.",
+        variant: "success",
+      })
+
+      setDebug("Session stopped")
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Failed to stop session"
+      console.error("Failed to stop avatar session:", error)
+      
+      setDebug(`Error stopping session: ${errorMessage}`)
+      toast({
+        title: "Failed to Stop Session",
+        description: errorMessage,
+        variant: "destructive",
+      })
+    } finally {
+      setIsStopping(false)
+    }
   }
 
   return (
-    <div className="relative space-x-1">
-      <Button onClick={grab} variant="ghost" size="icon">
-        <PlayIcon className="size-4" />
+    <div className="flex items-center justify-center gap-2 md:gap-3">
+      <Button 
+        onClick={grab} 
+        disabled={!!mediaStreamActive || isStarting}
+        className={cn(
+          "h-10 w-10 md:h-12 md:w-12 rounded-lg md:rounded-xl transition-all duration-200 shadow-md hover:shadow-lg",
+          !mediaStreamActive && !isStarting
+            ? "btn-gradient hover:scale-110" 
+            : "bg-muted text-muted-foreground cursor-not-allowed"
+        )}
+        title={isStarting ? "Starting session..." : "Start avatar session"}
+      >
+        {isStarting ? (
+          <LoadingSpinner size="sm" />
+        ) : (
+          <PlayIcon className="size-4 md:size-5" />
+        )}
       </Button>
-      <Button onClick={stop} variant="ghost" size="icon">
-        <SquareIcon className="size-4" />
+      
+      <Button 
+        onClick={stop} 
+        disabled={!mediaStreamActive || isStopping}
+        variant="outline"
+        className={cn(
+          "h-10 w-10 md:h-12 md:w-12 rounded-lg md:rounded-xl transition-all duration-200 border-border/60",
+          !!mediaStreamActive && !isStopping
+            ? "border-destructive/50 hover:bg-destructive/10 hover:border-destructive hover:text-destructive hover:scale-105" 
+            : "opacity-50 cursor-not-allowed"
+        )}
+        title={isStopping ? "Stopping session..." : "Stop avatar session"}
+      >
+        {isStopping ? (
+          <LoadingSpinner size="sm" />
+        ) : (
+          <SquareIcon className="size-4 md:size-5" />
+        )}
       </Button>
-      <Button onClick={stop} variant="ghost" size="icon">
-        <RefreshCcw className="size-4" />
+      
+      <Button 
+        onClick={() => {
+          // Refresh page for clean reset
+          window.location.reload()
+        }} 
+        variant="outline"
+        disabled={isStarting || isStopping}
+        className="h-10 w-10 md:h-12 md:w-12 rounded-lg md:rounded-xl transition-all duration-200 border-border/60 hover:bg-muted/80 hover:border-muted hover:scale-105"
+        title="Reset application"
+      >
+        <RefreshCcw className="size-3.5 md:size-4" />
       </Button>
     </div>
   )

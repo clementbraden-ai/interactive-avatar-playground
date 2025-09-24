@@ -1,3 +1,5 @@
+"use client"
+
 import { useEffect, useRef, useState } from "react"
 import { generateText } from "ai"
 import { useChat } from "ai/react"
@@ -22,6 +24,7 @@ import {
   providerModelAtom,
   sessionDataAtom,
 } from "@/lib/atoms"
+import { cn } from "@/lib/utils"
 
 import { Button } from "../ui/button"
 import { Input } from "../ui/input"
@@ -50,7 +53,6 @@ export function Chat() {
     error,
     stop,
   } = useChat({
-    streamMode: "stream-data",
     onResponse: (response) => {
       console.log("ChatGPT Response:", response)
     },
@@ -135,64 +137,68 @@ export function Chat() {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <div className="mb-2 flex w-full items-center justify-end space-x-2">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Label
-              htmlFor="chat-mode"
-              className="flex flex-row items-center space-x-1"
-            >
-              <SpeechIcon className="size-5" />
-              <p>Repeat</p>
-            </Label>
-          </TooltipTrigger>
-          <TooltipContent side="top">Repeat the input text</TooltipContent>
-        </Tooltip>
+    <form onSubmit={handleSubmit} className="space-y-3 md:space-y-4">
+      <div className="flex items-center justify-center">
+        <div className="flex items-center gap-2 md:gap-4 px-3 md:px-4 py-2 rounded-full bg-surface-elevated/50 border border-border/50 backdrop-blur-sm">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="flex items-center gap-1.5 md:gap-2 text-xs md:text-sm">
+                <SpeechIcon className="size-3 md:size-4 text-muted-foreground" />
+                <span className={cn("font-medium transition-colors hidden sm:inline", !chatMode ? "text-primary" : "text-muted-foreground")}>
+                  Repeat
+                </span>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="bg-popover/95 backdrop-blur-sm">
+              <p className="font-medium">Repeat the input text</p>
+            </TooltipContent>
+          </Tooltip>
 
-        <Switch
-          id="chat-mode"
-          className="data-[state=unchecked]:bg-primary"
-          defaultChecked={chatMode}
-          onCheckedChange={() => setChatMode(!chatMode)}
-        />
+          <Switch
+            id="chat-mode"
+            className="data-[state=unchecked]:bg-primary data-[state=checked]:bg-info scale-90 md:scale-100"
+            checked={chatMode}
+            onCheckedChange={() => setChatMode(!chatMode)}
+          />
 
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Label
-              htmlFor="chat-mode"
-              className="flex flex-row items-center space-x-1"
-            >
-              <p>Chat</p>
-              <BotMessageSquareIcon className="size-5" />
-            </Label>
-          </TooltipTrigger>
-          <TooltipContent side="top">Chat</TooltipContent>
-        </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="flex items-center gap-1.5 md:gap-2 text-xs md:text-sm">
+                <span className={cn("font-medium transition-colors hidden sm:inline", chatMode ? "text-info" : "text-muted-foreground")}>
+                  Chat
+                </span>
+                <BotMessageSquareIcon className="size-3 md:size-4 text-muted-foreground" />
+              </div>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="bg-popover/95 backdrop-blur-sm">
+              <p className="font-medium">AI Chat Mode</p>
+            </TooltipContent>
+          </Tooltip>
+        </div>
       </div>
 
       <div className="flex w-full items-center">
-        <div className="bg-default flex w-full flex-col gap-1.5 rounded-[26px] border bg-background p-1.5 transition-colors">
-          <div className="flex items-center gap-1.5 md:gap-2">
-            <div className="flex flex-col">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="rounded-full"
-                  >
-                    <Paperclip className="size-5" />
-                    <Input multiple={false} type="file" className="hidden" />
-                    <span className="sr-only">Attach file</span>
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="top">Attach File</TooltipContent>
-              </Tooltip>
-            </div>
+        <div className="glass-subtle flex w-full flex-col gap-2 rounded-xl md:rounded-2xl p-2.5 md:p-3 transition-all duration-200 hover:shadow-elevated focus-within:shadow-elevated focus-within:border-primary/50">
+          <div className="flex items-end gap-2 md:gap-3">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 md:h-10 md:w-10 rounded-lg md:rounded-xl hover:bg-muted/80 text-muted-foreground hover:text-foreground transition-all duration-200 hidden sm:flex"
+                >
+                  <Paperclip className="size-4 md:size-5" />
+                  <Input multiple={false} type="file" className="hidden" />
+                  <span className="sr-only">Attach file</span>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="bg-popover/95 backdrop-blur-sm">
+                <p className="font-medium">Attach File</p>
+              </TooltipContent>
+            </Tooltip>
 
-            <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex-1">
               <Textarea
                 id="prompt-textarea"
                 data-id="root"
@@ -201,48 +207,72 @@ export function Chat() {
                 onChange={handleInputChange}
                 dir="auto"
                 rows={1}
-                className="h-[40px] min-h-[40px] resize-none overflow-y-hidden rounded-none border-0 px-0 shadow-none focus:ring-0 focus-visible:ring-0"
+                placeholder={chatMode ? "Type your message..." : "Enter text to speak..."}
+                className="min-h-[40px] md:min-h-[44px] resize-none border-0 bg-transparent px-0 py-2 text-sm md:text-base placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:ring-offset-0"
               />
             </div>
 
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="rounded-full"
-                >
-                  <Mic className="size-5" />
-                  <span className="sr-only">Use Microphone</span>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="top">Use Microphone</TooltipContent>
-            </Tooltip>
+            <div className="flex items-center gap-1.5 md:gap-2">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9 md:h-10 md:w-10 rounded-lg md:rounded-xl hover:bg-muted/80 text-muted-foreground hover:text-foreground transition-all duration-200 hidden sm:flex"
+                  >
+                    <Mic className="size-4 md:size-5" />
+                    <span className="sr-only">Use Microphone</span>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top" className="bg-popover/95 backdrop-blur-sm">
+                  <p className="font-medium">Voice Input</p>
+                </TooltipContent>
+              </Tooltip>
 
-            <Button
-              // disabled={!isLoading}
-              size="icon"
-              type="button"
-              className="rounded-full"
-              onClick={handleInterrupt}
-            >
-              <PauseIcon className="size-5" />
-            </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    size="icon"
+                    type="button"
+                    variant="outline"
+                    className="h-9 w-9 md:h-10 md:w-10 rounded-lg md:rounded-xl border-border/50 hover:bg-destructive/10 hover:border-destructive/50 hover:text-destructive transition-all duration-200"
+                    onClick={handleInterrupt}
+                  >
+                    <PauseIcon className="size-3.5 md:size-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top" className="bg-popover/95 backdrop-blur-sm">
+                  <p className="font-medium">Stop</p>
+                </TooltipContent>
+              </Tooltip>
 
-            <Button
-              // disabled={!isLoading}
-              size="icon"
-              type={chatMode ? "submit" : "button"}
-              className="rounded-full"
-              onClick={() => {
-                if (!chatMode) {
-                  handleSpeak()
-                }
-              }}
-            >
-              <ArrowUp className="size-5" />
-            </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    size="icon"
+                    type={chatMode ? "submit" : "button"}
+                    className={cn(
+                      "h-9 w-9 md:h-10 md:w-10 rounded-lg md:rounded-xl transition-all duration-200 shadow-md hover:shadow-lg",
+                      input.trim() 
+                        ? "btn-gradient hover:scale-105" 
+                        : "bg-muted text-muted-foreground hover:bg-muted/80"
+                    )}
+                    disabled={!input.trim()}
+                    onClick={() => {
+                      if (!chatMode) {
+                        handleSpeak()
+                      }
+                    }}
+                  >
+                    <ArrowUp className="size-3.5 md:size-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top" className="bg-popover/95 backdrop-blur-sm">
+                  <p className="font-medium">{chatMode ? "Send Message" : "Speak Text"}</p>
+                </TooltipContent>
+              </Tooltip>
+            </div>
           </div>
         </div>
       </div>

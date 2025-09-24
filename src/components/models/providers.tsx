@@ -1,3 +1,5 @@
+"use client"
+
 import { useState } from "react"
 import Image from "next/image"
 import { generateText } from "ai"
@@ -67,43 +69,43 @@ export function Providers() {
   }
 
   return (
-    <div className="grid w-full items-start gap-6">
-      <fieldset className="grid gap-6 rounded-lg border p-4">
-        <legend className="-ml-1 px-1 text-sm font-medium">Providers</legend>
+    <div className="grid w-full items-start gap-4 md:gap-6">
+      <fieldset className="grid gap-4 md:gap-6 rounded-lg md:rounded-xl border border-border/50 p-4 md:p-6 bg-surface-elevated/30 shadow-elegant">
+        <legend className="-ml-1 px-2 text-sm font-semibold text-foreground bg-background">Model Configuration</legend>
         <div className="grid gap-3">
-          <Label htmlFor="model">Model</Label>
+          <Label htmlFor="model" className="text-sm font-medium text-foreground">Language Model</Label>
           <Select
             defaultValue={providerModel}
             onValueChange={(x) => handleModelChange(x)}
           >
             <SelectTrigger
               id="model"
-              className="h-fit"
-              // className="items-start [&_[data-description]]:hidden"
+              className="h-12 rounded-lg border-border/60 bg-background/50 hover:bg-background/80 transition-colors focus:border-primary/50 focus:ring-2 focus:ring-primary/20"
             >
               <SelectValue placeholder="Select a model" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="rounded-lg border-border/50 max-h-64 overflow-y-auto">
               {models.map((item) => (
                 <SelectItem
                   value={item.provider + ":" + item.model}
                   key={item.model}
+                  className="cursor-pointer hover:bg-muted/80 focus:bg-muted/80 rounded-md transition-colors py-3"
                 >
-                  <div className="flex items-center gap-3 text-muted-foreground">
-                    <Image
-                      src={`/icons/${item.icon}.svg`}
-                      alt="logo-provider"
-                      width={20}
-                      height={20}
-                    />
-                    <div className="grid gap-0.5">
-                      <p>
-                        {item.company}{" "}
-                        <span className="font-medium text-foreground">
-                          {item.model}
-                        </span>
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-background border border-border/50 p-1.5 flex items-center justify-center">
+                      <Image
+                        src={`/icons/${item.icon}.svg`}
+                        alt="logo-provider"
+                        width={16}
+                        height={16}
+                        className="object-contain"
+                      />
+                    </div>
+                    <div className="grid gap-1">
+                      <p className="font-medium text-foreground">
+                        {item.company} {item.model}
                       </p>
-                      <p className="text-xs" data-description>
+                      <p className="text-xs text-muted-foreground">
                         {item.model} by {item.company}
                       </p>
                     </div>
@@ -113,17 +115,21 @@ export function Providers() {
             </SelectContent>
           </Select>
         </div>
-        <div className="grid gap-3">
-          <p className="flex w-full flex-row items-center">
-            <Label htmlFor="temperature">Temperature</Label>
+        <div className="grid gap-4">
+          <div className="flex w-full items-center justify-between">
+            <Label htmlFor="temperature" className="text-sm font-medium text-foreground">Temperature</Label>
             <Input
               id="temperature"
               type="number"
-              placeholder="0.4"
+              placeholder="1.0"
               value={temperature}
-              className="ml-auto w-20"
+              onChange={(e) => setTemperature(parseFloat(e.target.value) || 0)}
+              className="w-20 h-9 rounded-lg border-border/60 bg-background/50 text-center font-mono"
+              step="0.1"
+              min="0"
+              max="2"
             />
-          </p>
+          </div>
           <Slider
             defaultValue={[1]}
             max={2}
@@ -131,19 +137,28 @@ export function Providers() {
             onValueChange={(x) => setTemperature(x[0])}
             value={[temperature]}
             onDoubleClick={() => setTemperature(1)}
+            className="cursor-pointer"
           />
+          <div className="text-xs text-muted-foreground">
+            Controls randomness: 0 = deterministic, 2 = very creative
+          </div>
         </div>
-        <div className="grid gap-3">
-          <p className="flex w-full flex-row items-center">
-            <Label htmlFor="max-tokens">Maximum Tokens</Label>
+        
+        <div className="grid gap-4">
+          <div className="flex w-full items-center justify-between">
+            <Label htmlFor="max-tokens" className="text-sm font-medium text-foreground">Maximum Tokens</Label>
             <Input
               id="max-tokens"
               type="number"
-              placeholder="0.4"
+              placeholder="256"
               value={maxTokens}
-              className="ml-auto w-20"
+              onChange={(e) => setMaxTokens(parseInt(e.target.value) || 0)}
+              className="w-20 h-9 rounded-lg border-border/60 bg-background/50 text-center font-mono"
+              step="1"
+              min="1"
+              max="4095"
             />
-          </p>
+          </div>
           <Slider
             defaultValue={[256]}
             max={4095}
@@ -152,46 +167,97 @@ export function Providers() {
             onValueChange={(x) => setMaxTokens(x[0])}
             value={[maxTokens]}
             onDoubleClick={() => setMaxTokens(256)}
+            className="cursor-pointer"
           />
+          <div className="text-xs text-muted-foreground">
+            Maximum length of the model's response
+          </div>
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div className="grid gap-3">
-            <Label htmlFor="top-p">Top P</Label>
-            <Input id="top-p" type="number" placeholder="0.7" />
+            <Label htmlFor="top-p" className="text-sm font-medium text-foreground">Top P</Label>
+            <Input 
+              id="top-p" 
+              type="number" 
+              placeholder="0.7" 
+              className="h-10 rounded-lg border-border/60 bg-background/50 text-center font-mono"
+              step="0.1"
+              min="0"
+              max="1"
+            />
           </div>
           <div className="grid gap-3">
-            <Label htmlFor="top-k">Top K</Label>
-            <Input id="top-k" type="number" placeholder="0.0" />
+            <Label htmlFor="top-k" className="text-sm font-medium text-foreground">Top K</Label>
+            <Input 
+              id="top-k" 
+              type="number" 
+              placeholder="40" 
+              className="h-10 rounded-lg border-border/60 bg-background/50 text-center font-mono"
+              step="1"
+              min="0"
+            />
           </div>
         </div>
       </fieldset>
-      <fieldset className="grid gap-6 rounded-lg border p-4">
-        <legend className="-ml-1 px-1 text-sm font-medium">Messages</legend>
+      
+      <fieldset className="grid gap-4 md:gap-6 rounded-lg md:rounded-xl border border-border/50 p-4 md:p-6 bg-surface-elevated/30 shadow-elegant">
+        <legend className="-ml-1 px-2 text-sm font-semibold text-foreground bg-background">Test Playground</legend>
         <div className="grid gap-3">
-          <Label htmlFor="role">Role</Label>
+          <Label htmlFor="role" className="text-sm font-medium text-foreground">Message Role</Label>
           <Select defaultValue="system">
-            <SelectTrigger>
+            <SelectTrigger className="h-11 rounded-lg border-border/60 bg-background/50 hover:bg-background/80 transition-colors focus:border-primary/50 focus:ring-2 focus:ring-primary/20">
               <SelectValue placeholder="Select a role" />
             </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="system">System</SelectItem>
-              <SelectItem value="user">User</SelectItem>
-              <SelectItem value="assistant">Assistant</SelectItem>
+            <SelectContent className="rounded-lg border-border/50">
+              <SelectItem value="system" className="hover:bg-muted/80 focus:bg-muted/80 rounded-md transition-colors">
+                <div className="flex items-center gap-3">
+                  <div className="w-6 h-6 rounded-md bg-info/20 flex items-center justify-center">
+                    <div className="w-2 h-2 rounded-full bg-info/60" />
+                  </div>
+                  <span className="font-medium">System</span>
+                </div>
+              </SelectItem>
+              <SelectItem value="user" className="hover:bg-muted/80 focus:bg-muted/80 rounded-md transition-colors">
+                <div className="flex items-center gap-3">
+                  <div className="w-6 h-6 rounded-md bg-primary/20 flex items-center justify-center">
+                    <div className="w-2 h-2 rounded-full bg-primary/60" />
+                  </div>
+                  <span className="font-medium">User</span>
+                </div>
+              </SelectItem>
+              <SelectItem value="assistant" className="hover:bg-muted/80 focus:bg-muted/80 rounded-md transition-colors">
+                <div className="flex items-center gap-3">
+                  <div className="w-6 h-6 rounded-md bg-success/20 flex items-center justify-center">
+                    <div className="w-2 h-2 rounded-full bg-success/60" />
+                  </div>
+                  <span className="font-medium">Assistant</span>
+                </div>
+              </SelectItem>
             </SelectContent>
           </Select>
         </div>
         <div className="grid gap-3">
-          <Label htmlFor="content">Content</Label>
+          <Label htmlFor="content" className="text-sm font-medium text-foreground">Message Content</Label>
           <Textarea
             id="content"
-            placeholder="You are a..."
-            className="min-h-[9.5rem]"
+            placeholder="Enter your message or system prompt..."
+            className="min-h-[120px] rounded-lg border-border/60 bg-background/50 focus:bg-background/80 transition-colors focus:border-primary/50 focus:ring-2 focus:ring-primary/20 resize-none"
             value={prompt}
             onChange={(x) => setPrompt(x.target.value)}
           />
         </div>
-        <Button onClick={handleChat}>Run</Button>
-        {result}
+        <Button 
+          onClick={handleChat}
+          className="btn-gradient h-11 rounded-lg font-medium shadow-md hover:shadow-lg transition-all duration-200 hover:scale-[1.02]"
+        >
+          Run Test
+        </Button>
+        {result && (
+          <div className="p-4 rounded-lg bg-muted/30 border border-border/50">
+            <div className="text-sm font-medium text-foreground mb-2">Response:</div>
+            <div className="text-sm text-muted-foreground whitespace-pre-wrap">{result}</div>
+          </div>
+        )}
       </fieldset>
     </div>
   )

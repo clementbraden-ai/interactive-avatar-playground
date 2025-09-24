@@ -1,3 +1,5 @@
+"use client"
+
 import { useEffect, useState } from "react"
 import { NewSessionRequestQualityEnum } from "@heygen/streaming-avatar"
 import { useAtom } from "jotai"
@@ -8,6 +10,7 @@ import {
   qualityAtom,
   voiceIdAtom,
 } from "@/lib/atoms"
+import { cn } from "@/lib/utils"
 
 import { Label } from "../ui/label"
 import {
@@ -49,34 +52,36 @@ export function Session() {
   }, [avatarId])
 
   return (
-    <fieldset className="grid gap-6 rounded-lg border p-4">
-      <legend className="-ml-1 px-1 text-sm font-medium">Session</legend>
+    <fieldset className="grid gap-4 md:gap-6 rounded-lg md:rounded-xl border border-border/50 p-4 md:p-6 bg-surface-elevated/30 shadow-elegant">
+      <legend className="-ml-1 px-2 text-sm font-semibold text-foreground bg-background">Session Configuration</legend>
       <div className="grid gap-3">
-        <Label htmlFor="model">Avatar ID</Label>
+        <Label htmlFor="model" className="text-sm font-medium text-foreground">Avatar ID</Label>
         <Select onValueChange={(x) => setAvatarId(x)}>
           <SelectTrigger
             id="model"
-            className="items-start [&_[data-description]]:hidden"
+            className="items-start [&_[data-description]]:hidden h-11 rounded-lg border-border/60 bg-background/50 hover:bg-background/80 transition-colors focus:border-primary/50 focus:ring-2 focus:ring-primary/20"
           >
-            <SelectValue placeholder="Default" />
+            <SelectValue placeholder="Select an avatar..." />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="rounded-lg border-border/50 max-h-64 overflow-y-auto">
             {publicAvatars.map((avatar) => (
               <SelectItem
                 value={avatar.pose_id}
                 key={avatar.pose_id}
-                className="cursor-pointer"
+                className="cursor-pointer hover:bg-muted/80 focus:bg-muted/80 rounded-md transition-colors"
               >
-                <div className="flex items-start gap-3 text-muted-foreground">
-                  {/* <Rabbit className="size-5" /> */}
-                  <div className="grid gap-0.5">
-                    <p>
-                      <span className="pr-2 font-medium text-foreground">
-                        {avatar.pose_name}
+                <div className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
+                    <div className="w-3 h-3 rounded-full bg-primary/60" />
+                  </div>
+                  <div className="grid gap-1">
+                    <p className="font-medium text-foreground">
+                      {avatar.pose_name}
+                      <span className="ml-2 text-sm text-muted-foreground font-normal">
+                        {avatar.gender}
                       </span>
-                      {avatar.gender}
                     </p>
-                    <p className="text-xs" data-description>
+                    <p className="text-xs text-muted-foreground font-mono">
                       {avatar.pose_id}
                     </p>
                   </div>
@@ -88,40 +93,65 @@ export function Session() {
       </div>
 
       <div className="grid gap-3">
-        <Label htmlFor="model">Voice ID</Label>
+        <Label htmlFor="voice-select" className="text-sm font-medium text-foreground">Voice ID</Label>
         <Select onValueChange={(x) => setVoiceId(x)}>
           <SelectTrigger
-            id="model"
-            className="items-start [&_[data-description]]:hidden"
+            id="voice-select"
+            className="items-start [&_[data-description]]:hidden h-11 rounded-lg border-border/60 bg-background/50 hover:bg-background/80 transition-colors focus:border-primary/50 focus:ring-2 focus:ring-primary/20"
           >
-            <SelectValue placeholder="Default" />
+            <SelectValue placeholder="Select a voice..." />
           </SelectTrigger>
-          <SelectContent>Enter your API key</SelectContent>
+          <SelectContent className="rounded-lg border-border/50">
+            <div className="p-3 text-sm text-muted-foreground">
+              Voice selection will be available after choosing an avatar
+            </div>
+          </SelectContent>
         </Select>
       </div>
 
       <div className="grid gap-3">
-        <Label htmlFor="model">Bitrate</Label>
+        <Label htmlFor="quality-select" className="text-sm font-medium text-foreground">Stream Quality</Label>
         <Select
           onValueChange={(x: NewSessionRequestQualityEnum) => setQuality(x)}
           defaultValue={quality}
         >
-          <SelectTrigger className="items-start [&_[data-description]]:hidden">
+          <SelectTrigger 
+            id="quality-select"
+            className="items-start [&_[data-description]]:hidden h-11 rounded-lg border-border/60 bg-background/50 hover:bg-background/80 transition-colors focus:border-primary/50 focus:ring-2 focus:ring-primary/20"
+          >
             <SelectValue placeholder={quality} defaultValue={quality} />
           </SelectTrigger>
-          <SelectContent>
-            {["high", "medium", "low"].map((quality) => (
+          <SelectContent className="rounded-lg border-border/50">
+            {[
+              { value: "high", label: "High", description: "Best quality, higher bandwidth" },
+              { value: "medium", label: "Medium", description: "Balanced quality and bandwidth" },
+              { value: "low", label: "Low", description: "Lower bandwidth usage" }
+            ].map((qualityOption) => (
               <SelectItem
-                value={quality}
-                key={quality}
-                className="cursor-pointer"
+                value={qualityOption.value}
+                key={qualityOption.value}
+                className="cursor-pointer hover:bg-muted/80 focus:bg-muted/80 rounded-md transition-colors"
               >
-                <div className="flex items-start gap-3 text-muted-foreground">
-                  <div className="grid gap-0.5">
-                    <p>
-                      <span className="pr-2 font-medium capitalize text-foreground">
-                        {quality}
-                      </span>
+                <div className="flex items-center gap-3">
+                  <div className={cn(
+                    "w-8 h-8 rounded-lg flex items-center justify-center",
+                    qualityOption.value === "high" && "bg-success/20",
+                    qualityOption.value === "medium" && "bg-warning/20", 
+                    qualityOption.value === "low" && "bg-info/20"
+                  )}>
+                    <div className={cn(
+                      "w-3 h-3 rounded-full",
+                      qualityOption.value === "high" && "bg-success/60",
+                      qualityOption.value === "medium" && "bg-warning/60",
+                      qualityOption.value === "low" && "bg-info/60"
+                    )} />
+                  </div>
+                  <div className="grid gap-1">
+                    <p className="font-medium text-foreground">
+                      {qualityOption.label}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {qualityOption.description}
                     </p>
                   </div>
                 </div>

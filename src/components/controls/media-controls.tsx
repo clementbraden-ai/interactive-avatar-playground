@@ -1,3 +1,5 @@
+"use client"
+
 import { useRef } from "react"
 import { useAtom } from "jotai"
 import { ImageDownIcon, VideoIcon, VideoOffIcon } from "lucide-react"
@@ -101,50 +103,54 @@ export function MediaControls() {
   }
 
   return (
-    <header className="space-y-2">
-      <div className="flex space-x-2">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleCapture}
-              disabled={!mediaStreamActive}
-            >
-              <ImageDownIcon className="size-4" />
-              <span className="sr-only">
-                Take a screenshot of the current frame
-              </span>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">
-            Take a screenshot of the current frame
-          </TooltipContent>
-        </Tooltip>
+    <div className="flex items-center justify-center gap-2 md:gap-3">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={handleCapture}
+            disabled={!mediaStreamActive}
+            className="h-9 w-9 md:h-11 md:w-11 rounded-lg md:rounded-xl border-border/60 hover:bg-info/10 hover:border-info/50 hover:text-info transition-all duration-200 hover:scale-105 disabled:opacity-50"
+          >
+            <ImageDownIcon className="size-3.5 md:size-4" />
+            <span className="sr-only">Take a screenshot</span>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" className="bg-popover/95 backdrop-blur-sm">
+          <p className="font-medium">Screenshot</p>
+        </TooltipContent>
+      </Tooltip>
 
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={isRecording ? handleStopRecording : handleStartRecording}
-              disabled={!mediaStreamActive}
-            >
-              {isRecording ? (
-                <VideoOffIcon className="h-4 w-4" />
-              ) : (
-                <VideoIcon className="h-4 w-4" />
-              )}
-              <span className="sr-only">
-                Start/stop recording of the stream
-              </span>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">
-            Start/stop recording of the stream
-          </TooltipContent>
-        </Tooltip>
-      </div>
-    </header>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={isRecording ? handleStopRecording : handleStartRecording}
+            disabled={!mediaStreamActive}
+            className={`h-9 w-9 md:h-11 md:w-11 rounded-lg md:rounded-xl border-border/60 transition-all duration-200 hover:scale-105 disabled:opacity-50 ${
+              isRecording 
+                ? "border-destructive/50 bg-destructive/10 text-destructive hover:bg-destructive/20 hover:border-destructive animate-pulse" 
+                : "hover:bg-warning/10 hover:border-warning/50 hover:text-warning"
+            }`}
+          >
+            {isRecording ? (
+              <VideoOffIcon className="h-3.5 w-3.5 md:h-4 md:w-4" />
+            ) : (
+              <VideoIcon className="h-3.5 w-3.5 md:h-4 md:w-4" />
+            )}
+            <span className="sr-only">
+              {isRecording ? "Stop recording" : "Start recording"}
+            </span>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" className="bg-popover/95 backdrop-blur-sm">
+          <p className="font-medium">
+            {isRecording ? "Stop Recording" : "Start Recording"}
+          </p>
+        </TooltipContent>
+      </Tooltip>
+    </div>
   )
 }

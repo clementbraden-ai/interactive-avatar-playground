@@ -2,11 +2,14 @@
 
 import { Dashboard } from "@/components/dashboard";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ErrorBoundary } from "@/components/error-boundary";
 
 export default function Home() {
   return (
-    <TooltipProvider>
-      <Dashboard />
-    </TooltipProvider>
+    <ErrorBoundary>
+      <TooltipProvider>
+        <Dashboard />
+      </TooltipProvider>
+    </ErrorBoundary>
   );
 }

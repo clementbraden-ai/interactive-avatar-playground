@@ -6,7 +6,6 @@
 
 This project showcases the implementation of HeyGen's [Interactive Streaming Avatar](https://docs.heygen.com/docs/streaming-api) service in a Next.js application. It serves as both a demonstration and a starting point for building advanced avatar-based interactive applications.
 
-https://github.com/agmmnn/streaming-avatar-playground/assets/16024979/76c08640-189d-4354-a1b7-397b80d2f197
 
 ## Features
 
@@ -32,44 +31,6 @@ https://github.com/agmmnn/streaming-avatar-playground/assets/16024979/76c08640-1
 - **AI Integration:** Vercel AI SDK (@ai-sdk/\*)
 - **Avatar Service:** HeyGen Interactive/Streaming Avatar
 - **Package Manager:** Bun
-
-## Getting Started
-
-1. Clone the repository:
-
-```bash
-git clone https://github.com/yourusername/interactive-avatar-playground.git
-cd interactive-avatar-playground
-```
-
-2. Install dependencies:
-
-```bash
-bun install
-```
-
-3. Start the development server:
-
-```bash
-bun dev
-```
-
-4. Open [http://localhost:3000](http://localhost:3000) in your browser
-
-## Configuration
-
-The project uses environment variables for configuration. Copy `.env.example` to `.env` and update the values:
-
-```env
-# Required API keys and configurations
-HEYGEN_API_KEY=your_api_key_here
-```
-
-## Learn More
-
-- [Next.js Documentation](https://nextjs.org/docs)
-- [HeyGen API Documentation](https://docs.heygen.com/)
-- [shadcn/ui](https://ui.shadcn.com/), [Tailwind CSS](https://tailwindcss.com/docs)
 
 ## Deployment
 
